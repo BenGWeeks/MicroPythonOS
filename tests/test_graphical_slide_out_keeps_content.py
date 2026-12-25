@@ -97,6 +97,19 @@ class TestGraphicalSlideOutKeepsContent(unittest.TestCase):
         self.assertEqual(len(view._slide_pictures), 0)
         return shown
 
+    def test_instant_transition_skips_the_picture_and_returns_immediately(self):
+        snapshots = []
+        view._snapshot_for_slide = lambda screen: snapshots.append(screen)
+        previous = lv.screen_active()
+        activity = _Painted()
+        activity.screen_transition_ms = 0
+        activity.onCreate()
+        self.assertTrue(lv.screen_active() == activity.screen)
+        self.assertTrue(view.finish_current_activity())
+        self.assertEqual(len(snapshots), 0)
+        self.assertTrue(lv.screen_active() == previous)
+        self.assertEqual(len(view._slide_pictures), 0)
+
     def test_the_closing_screen_keeps_its_picture_during_the_slide(self):
         self.assertTrue(self.finish_and_check_the_slide(), "the closing screen went blank before the slide ended")
 

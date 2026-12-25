@@ -1,4 +1,3 @@
-import gc
 import logging
 import lvgl as lv
 
@@ -22,8 +21,8 @@ BATTERY_ICON_UPDATE_INTERVAL = 15000 # not too often, but not too short, otherwi
 TEMPERATURE_UPDATE_INTERVAL = 2000
 MEMFREE_UPDATE_INTERVAL = 5000 # not too frequent because there's a forced gc.collect() to give it a reliable value
 
-BAR_ANIM_DURATION = 1000
-DRAWER_ANIM_DURATION = 1000
+BAR_ANIM_DURATION = 240
+DRAWER_ANIM_DURATION = 240
 
 scroll_start_y = None
 _press_start_y = None
@@ -280,7 +279,6 @@ def close_drawer(to_launcher=False, animate=True):
     _drawer_panel.hide(animate=animate)
     _remove_focusables_from_group(_drawer_focusables)
     _remove_focusables_from_group(_drawer_notif_focusables)
-    gc.collect()
     # Restore focus to wherever it was before the drawer was opened.
     if _pre_drawer_focused is not None:
         try:
@@ -306,7 +304,6 @@ def close_bar(animate=True):
     bar_open = False
     _bar_panel.hide(animate=animate)
     _remove_focusables_from_group(_bar_focusables)
-    gc.collect()
 
 
 
@@ -766,20 +763,21 @@ def move_to_display():
 def drawer_scroll_callback(event):
     global scroll_start_y, _press_start_y, _press_start_x
     event_code = event.get_code()
-    try:
-        from .event import get_event_name as _ev_name
-        _ev_label = _ev_name(event_code)
-    except Exception:
-        _ev_label = str(event_code)
     x, y = InputManager.pointer_xy()
-    try:
-        _t = event.get_target_obj()
-        _t_label = _t.__class__.__name__ if _t is not None else "None"
-    except Exception as _e:
-        _t_label = "<?>:%s" % (_e,)
-    if __debug__: logger.debug("drawer cb %s x=%s y=%s open=%s press=(%s,%s) scroll=%s target=%s",
-                               _ev_label, x, y, drawer_open,
-                               _press_start_x, _press_start_y, scroll_start_y, _t_label)
+    if __debug__ and logger.isEnabledFor(logging.DEBUG):
+        try:
+            from .event import get_event_name as _ev_name
+            _ev_label = _ev_name(event_code)
+        except Exception:
+            _ev_label = str(event_code)
+        try:
+            _t = event.get_target_obj()
+            _t_label = _t.__class__.__name__ if _t is not None else "None"
+        except Exception as _e:
+            _t_label = "<?>:%s" % (_e,)
+        logger.debug("drawer cb %s x=%s y=%s open=%s press=(%s,%s) scroll=%s target=%s",
+                     _ev_label, x, y, drawer_open,
+                     _press_start_x, _press_start_y, scroll_start_y, _t_label)
     _threshold = AppearanceManager.NOTIFICATION_BAR_HEIGHT
     if event_code == lv.EVENT.PRESSED:
         if y >= 0:

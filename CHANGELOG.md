@@ -5,6 +5,9 @@ Builtin Apps:
 - Home, notifications and Settings adapt to the display size. Choose a smaller or larger font under Settings > Font size.
 - Home reserves two lines for app names. The notification drawer labels the brightness slider and uses larger quick controls.
 
+Frameworks:
+- Opening and closing apps and the notification drawer now takes 240 ms of animation by default. Activities that request an instant transition also close immediately, without taking a full-screen snapshot.
+
 0.25.0
 ======
 
