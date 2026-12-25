@@ -63,6 +63,7 @@ class SettingsActivity(Activity):
     # Taken from the Intent (initialized in onCreate)
     prefs = None
     settings = ()
+    setting_icons = None
 
     def onCreate(self):
         extras = self.getIntent().extras or {}
@@ -89,6 +90,7 @@ class SettingsActivity(Activity):
 
         heading = mpos.ui.AppearanceManager.system_font(heading=True)
         body = mpos.ui.AppearanceManager.system_font()
+        padding = mpos.ui.DisplayMetrics.pct_of_width(2)
         for setting in self.settings:
             if "should_show" in setting:
                 should_show = setting["should_show"]
@@ -101,7 +103,7 @@ class SettingsActivity(Activity):
             setting_cont.set_width(lv.pct(100))
             setting_cont.set_height(lv.SIZE_CONTENT)
             setting_cont.set_style_border_width(1, lv.PART.MAIN)
-            setting_cont.set_style_pad_all(mpos.ui.DisplayMetrics.pct_of_width(2), lv.PART.MAIN)
+            setting_cont.set_style_pad_all(padding, lv.PART.MAIN)
             setting_cont.set_flex_flow(lv.FLEX_FLOW.COLUMN)
             setting_cont.set_style_pad_row(2, lv.PART.MAIN)
             setting_cont.remove_flag(lv.obj.FLAG.SCROLLABLE)
@@ -126,6 +128,17 @@ class SettingsActivity(Activity):
             value.set_style_text_opa(lv.OPA._80, lv.PART.MAIN)
             value.set_width(lv.pct(100))
             setting["value_label"] = value  # Store reference for updating
+            if self.setting_icons:
+                width = (mpos.ui.AppearanceManager.system_font_size() + 4) * 3 // 2
+                indent = width + max(6, padding)
+                setting_cont.set_style_pad_left(padding + indent, lv.PART.MAIN)
+                icon = lv.label(setting_cont)
+                icon.add_flag(lv.obj.FLAG.IGNORE_LAYOUT)
+                icon.set_text(self.setting_icons.get(setting["key"], lv.SYMBOL.SETTINGS))
+                icon.set_style_text_font(heading, lv.PART.MAIN)
+                icon.set_style_text_align(lv.TEXT_ALIGN.CENTER, lv.PART.MAIN)
+                icon.set_width(width)
+                icon.align(lv.ALIGN.LEFT_MID, -indent, 0)
             setting_cont.add_event_cb(lambda e, s=setting: self.startSettingActivity(s), lv.EVENT.CLICKED, None)
             mpos.ui.add_focus_border(setting_cont)
 

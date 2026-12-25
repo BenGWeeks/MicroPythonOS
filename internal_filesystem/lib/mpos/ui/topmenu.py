@@ -4,6 +4,7 @@ import lvgl as lv
 
 import mpos.time
 import mpos.shared_preferences
+from ..audio.audiomanager import AudioManager
 from ..battery_manager import BatteryManager
 from .display_metrics import DisplayMetrics
 from .appearance_manager import AppearanceManager
@@ -46,6 +47,7 @@ drawer = None
 _notifications_listener_registered = False
 
 _drawer_slider = None          # brightness slider; receives focus when the drawer opens
+_volume_slider = None
 _drawer_focusables = []        # widgets added to / removed from the focus group when drawer opens/closes
 _bar_focusables = []           # widgets added to / removed from the focus group when bar opens/closes
 _drawer_notif_focusables = []  # notification item_buttons; synced with focus group on every refresh
@@ -258,6 +260,7 @@ def open_drawer():
     group = lv.group_get_default()
     _pre_drawer_focused = group.get_focused() if group else None
     open_bar()
+    _volume_slider.set_value(AudioManager.get_volume(), False)
     drawer_open = True
     _drawer_panel.show()
     _drawer_panel.widget.scroll_to(0, 0, False)  # make sure it's at the top
@@ -422,8 +425,31 @@ def create_notification_bar():
 
 
 
+def _add_drawer_slider(parent, title, minimum, value):
+    row = lv.obj(parent)
+    row.set_size(lv.pct(100), lv.SIZE_CONTENT)
+    row.set_style_pad_all(0, lv.PART.MAIN)
+    row.set_style_border_width(0, lv.PART.MAIN)
+    row.set_style_bg_opa(lv.OPA.TRANSP, lv.PART.MAIN)
+    row.remove_flag(lv.obj.FLAG.SCROLLABLE)
+    row.add_flag(lv.obj.FLAG.EVENT_BUBBLE)
+    row.set_flex_flow(lv.FLEX_FLOW.ROW)
+    row.set_flex_align(lv.FLEX_ALIGN.START, lv.FLEX_ALIGN.CENTER, lv.FLEX_ALIGN.CENTER)
+    label = lv.label(row)
+    label.set_text(title)
+    slider = lv.slider(row)
+    slider.set_range(minimum, 100)
+    slider.set_value(value, False)
+    slider.set_flex_grow(1)
+    slider.add_flag(lv.obj.FLAG.EVENT_BUBBLE)
+    _register_focus_callbacks(slider)
+    _drawer_focusables.append(slider)
+    return slider
+
+
 def create_drawer():
     global drawer, drawer_notifications_title, drawer_notifications_container, _drawer_panel
+    global _drawer_slider, _volume_slider
     # The drawer is a singleton; recreating it would leak duplicate widgets,
     # focusables and event callbacks onto layer_top.
     if drawer is not None:
@@ -462,7 +488,7 @@ def create_drawer():
     outer.set_height(lv.SIZE_CONTENT)
     outer.align(lv.ALIGN.TOP_LEFT, 0, 0)
     outer.set_style_pad_all(0, lv.PART.MAIN)
-    outer.set_style_pad_row(8, lv.PART.MAIN)
+    outer.set_style_pad_row(min(8, DisplayMetrics.height() // 40), lv.PART.MAIN)
     outer.set_style_border_width(0, lv.PART.MAIN)
     outer.set_style_radius(0, lv.PART.MAIN)
     outer.set_style_bg_opa(lv.OPA.TRANSP, lv.PART.MAIN)
@@ -471,7 +497,7 @@ def create_drawer():
     outer.set_flex_flow(lv.FLEX_FLOW.COLUMN)
     outer.set_flex_align(lv.FLEX_ALIGN.START, lv.FLEX_ALIGN.START, lv.FLEX_ALIGN.START)
 
-    # ── Top section: FLOW COLUMN container (brightness + icon row) ──────────
+    # ── Top section: FLOW COLUMN container (sliders + icon row) ──────────
     top_group = lv.obj(outer)
     top_group.set_width(lv.pct(100))
     top_group.set_height(lv.SIZE_CONTENT)
@@ -487,51 +513,31 @@ def create_drawer():
     top_group.set_flex_align(lv.FLEX_ALIGN.START, lv.FLEX_ALIGN.CENTER, lv.FLEX_ALIGN.CENTER)
 
     # ── Brightness row ───────────────────────────────────────────────────────
-    brightness_row = lv.obj(top_group)
-    brightness_row.set_width(lv.pct(100))
-    brightness_row.set_height(lv.SIZE_CONTENT)
-    brightness_row.set_style_pad_all(0, lv.PART.MAIN)
-    brightness_row.set_style_pad_row(2, lv.PART.MAIN)
-    brightness_row.set_style_border_width(0, lv.PART.MAIN)
-    brightness_row.set_style_radius(0, lv.PART.MAIN)
-    brightness_row.set_style_bg_opa(lv.OPA.TRANSP, lv.PART.MAIN)
-    brightness_row.remove_flag(lv.obj.FLAG.SCROLLABLE)
-    brightness_row.set_layout(lv.LAYOUT.FLEX)
-    brightness_row.set_flex_flow(lv.FLEX_FLOW.ROW)
-    brightness_row.set_style_pad_ver(5, lv.PART.MAIN)
-    brightness_label = lv.label(brightness_row)
-    brightness_label.set_text("Brightness")
-    brightness_row.set_flex_align(lv.FLEX_ALIGN.START, lv.FLEX_ALIGN.CENTER, lv.FLEX_ALIGN.CENTER)
-
     prefs = mpos.shared_preferences.SharedPreferences("com.micropythonos.settings")
     brightness_int = prefs.get_int("display_brightness", 100)
     if mpos.ui.main_display:
         mpos.ui.main_display.set_backlight(brightness_int)
 
-    global _drawer_slider
-    slider = lv.slider(brightness_row)
-    slider.set_range(1, 100)
-    slider.set_value(int(brightness_int), False)
-    slider.set_flex_grow(1)
-    _drawer_slider = slider
-    _register_focus_callbacks(_drawer_slider)
-    _drawer_focusables.append(slider)
+    _drawer_slider = _add_drawer_slider(top_group, "Brightness", 1, brightness_int)
 
     def brightness_slider_changed(e):
-        brightness_int = slider.get_value()
+        brightness_int = _drawer_slider.get_value()
         if mpos.ui.main_display:
             mpos.ui.main_display.set_backlight(brightness_int)
     def brightness_slider_released(e):
-        brightness_int = slider.get_value()
+        brightness_int = _drawer_slider.get_value()
         prefs = mpos.shared_preferences.SharedPreferences("com.micropythonos.settings")
         old_brightness_int = prefs.get_int("display_brightness")
         if old_brightness_int != brightness_int:
             editor = prefs.edit()
             editor.put_int("display_brightness", brightness_int)
             editor.commit()
-    slider.add_event_cb(brightness_slider_changed, lv.EVENT.VALUE_CHANGED, None)
-    slider.add_event_cb(brightness_slider_released, lv.EVENT.RELEASED, None)
-    slider.add_flag(lv.obj.FLAG.EVENT_BUBBLE)
+    _drawer_slider.add_event_cb(brightness_slider_changed, lv.EVENT.VALUE_CHANGED, None)
+    _drawer_slider.add_event_cb(brightness_slider_released, lv.EVENT.RELEASED, None)
+
+    _volume_slider = _add_drawer_slider(top_group, "Volume", 0, AudioManager.get_volume())
+    _volume_slider.add_event_cb(lambda e: AudioManager.set_volume(_volume_slider.get_value()), lv.EVENT.VALUE_CHANGED, None)
+    _volume_slider.add_event_cb(lambda e: AudioManager.save_volume(), lv.EVENT.RELEASED, None)
 
     # ── Icon-only button row ─────────────────────────────────────────────────
     icon_row = lv.obj(top_group)
@@ -695,7 +701,7 @@ def create_drawer():
     spacer.set_height(DisplayMetrics.pct_of_height(40))
     # Let press/drag gestures on any drawer content bubble up to the drawer
     # itself so drawer_scroll_callback sees swipe-up-to-close everywhere.
-    for _bub in (outer, top_group, brightness_row, icon_row, notif_section,
+    for _bub in (outer, top_group, icon_row, notif_section,
                  drawer_notifications_container, spacer):
         try:
             _bub.add_flag(lv.obj.FLAG.EVENT_BUBBLE)
@@ -718,11 +724,17 @@ def refresh_layout():
     drawer.set_style_pad_hor(inset, lv.PART.MAIN)
     drawer.set_style_pad_ver(inset // 2, lv.PART.MAIN)
     drawer_notifications_title.set_style_text_font(AppearanceManager.system_font(heading=True), lv.PART.MAIN)
-    brightness_row = _drawer_slider.get_parent()
     slider_gap = AppearanceManager.NOTIFICATION_BAR_HEIGHT // 2
-    brightness_row.set_style_pad_column(slider_gap, lv.PART.MAIN)
-    brightness_row.set_style_pad_right(slider_gap, lv.PART.MAIN)
-    buttons = _drawer_focusables[1:]
+    label_width = min(AppearanceManager.system_font_size() * 6, DisplayMetrics.pct_of_width(42))
+    for slider in (_drawer_slider, _volume_slider):
+        row = slider.get_parent()
+        row.get_child(0).set_width(label_width)
+        row.set_style_pad_column(slider_gap, lv.PART.MAIN)
+        row.set_style_pad_right(slider_gap, lv.PART.MAIN)
+        row.set_style_pad_ver(max(3, side // 40), lv.PART.MAIN)
+        slider.set_ext_click_area(max(5, side // 50))
+        slider.set_height(max(12, side // 32))
+    buttons = _drawer_focusables[2:]
     available = DisplayMetrics.width() - 2 * inset - 5 * (len(buttons) + 1)
     button_size = min(side // 5, available // len(buttons))
     symbol_font = FontManager.getFont(min(28, button_size // 2))

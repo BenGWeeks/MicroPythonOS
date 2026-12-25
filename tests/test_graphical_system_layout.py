@@ -1,7 +1,7 @@
 import unittest
 
 import lvgl as lv
-from mpos import AppManager, AppearanceManager, DisplayMetrics, wait_for_render
+from mpos import AppManager, AppearanceManager, AudioManager, DisplayMetrics, wait_for_render
 from mpos.ui import screen_stack, topmenu
 
 
@@ -31,10 +31,69 @@ class TestSystemLayout(unittest.TestCase):
             row = topmenu._drawer_slider.get_parent()
             self.assertEqual(row.get_child(0).get_text(), "Brightness")
             self.assertTrue(topmenu.drawer.get_style_pad_left(lv.PART.MAIN) > 2)
-            for button in topmenu._drawer_focusables[1:]:
+            volume = topmenu._volume_slider
+            self.assertEqual(volume.get_parent().get_child(0).get_text(), "Volume")
+            self.assertEqual(volume.get_x(), topmenu._drawer_slider.get_x())
+            self.assertEqual(volume.get_width(), topmenu._drawer_slider.get_width())
+            self.assertIn(volume, topmenu._drawer_focusables)
+            for button in topmenu._drawer_focusables[2:]:
                 self.assertTrue(button.get_x() + button.get_width() <= button.get_parent().get_content_width())
         finally:
             topmenu.close_drawer(animate=False)
+
+    def test_volume(self):
+        from mpos.testing.mocks import MockSharedPreferences
+
+        manager = AudioManager.get()
+        old_volume, old_prefs = manager.get_volume(), manager._audio_prefs
+        prefs = MockSharedPreferences("test.drawer.volume")
+        editor = prefs.edit()
+        editor.put_int("volume", 61)
+        editor.commit()
+        manager._audio_prefs = prefs
+        try:
+            manager.set_volume(27)
+            topmenu.open_drawer()
+            wait_for_render(20)
+            slider = topmenu._volume_slider
+            self.assertEqual(slider.get_value(), 27)
+            slider.set_value(0, False)
+            slider.send_event(lv.EVENT.VALUE_CHANGED, None)
+            self.assertEqual(manager.get_volume(), 0)
+            self.assertEqual(prefs.get_int("volume", -1), 61)
+            slider.send_event(lv.EVENT.RELEASED, None)
+            self.assertEqual(prefs.get_int("volume", -1), 0)
+            topmenu.close_drawer(animate=False)
+            manager.set_volume(83)
+            topmenu.open_drawer()
+            self.assertEqual(slider.get_value(), 83)
+            self.assertEqual(prefs.get_int("volume", -1), 0)
+        finally:
+            topmenu.close_drawer(animate=False)
+            manager._audio_prefs = old_prefs
+            manager.set_volume(old_volume)
+
+    def test_settings_icons(self):
+        AppManager.start_app("com.micropythonos.settings")
+        wait_for_render(20)
+        settings = screen_stack[-1][0]
+        try:
+            left = None
+            for row in settings.settings:
+                if "cont" not in row:
+                    continue
+                container = row["cont"]
+                title = container.get_child(0)
+                value = row["value_label"]
+                icon = container.get_child(2)
+                self.assertEqual(icon.get_text(), settings.setting_icons.get(row["key"], lv.SYMBOL.SETTINGS))
+                self.assertTrue(icon.get_x() + icon.get_width() <= title.get_x())
+                self.assertEqual(title.get_x(), value.get_x())
+                if left is None:
+                    left = icon.get_x()
+                self.assertEqual(icon.get_x(), left)
+        finally:
+            settings.finish()
 
     def test_font_picker(self):
         AppManager.start_app("com.micropythonos.settings")

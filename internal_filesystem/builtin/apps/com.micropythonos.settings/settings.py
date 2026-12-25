@@ -1,5 +1,6 @@
 
 import logging
+import lvgl as lv
 
 from mpos import Activity, AppearanceManager, AppManager, AudioManager, InputManager, Intent, NumberFormat, SettingsActivity, TimeZone, USBManager
 from mpos.notification_manager import DEFAULT_NOTIFICATION_SOUND, NOTIFICATION_SOUND_OPTIONS, NotificationManager
@@ -37,6 +38,28 @@ class LaunchAudioSettings(Activity):
 class Settings(SettingsActivity):
 
     """Override getIntent to provide prefs and settings via Intent extras"""
+    setting_icons = {
+        "wifi_settings": lv.SYMBOL.WIFI,
+        "hotspot_settings": lv.SYMBOL.BARS,
+        "webserver_settings": lv.SYMBOL.DRIVE,
+        "audio_settings": lv.SYMBOL.VOLUME_MAX,
+        "system_font_size": lv.SYMBOL.EDIT,
+        "haptic_feedback": lv.SYMBOL.CALL,
+        "theme_light_dark": lv.SYMBOL.EYE_OPEN,
+        "notification_sound": lv.SYMBOL.BELL,
+        "startup_sound": lv.SYMBOL.AUDIO,
+        "theme_primary_color": lv.SYMBOL.TINT,
+        "timezone": lv.SYMBOL.GPS,
+        "number_format": lv.SYMBOL.LIST,
+        "auto_start_app": lv.SYMBOL.PLAY,
+        "check_imu_calibration": lv.SYMBOL.OK,
+        "calibrate_imu": lv.SYMBOL.SETTINGS,
+        "usb_host_mode": lv.SYMBOL.USB,
+        "boot_mode": lv.SYMBOL.REFRESH,
+        "format_internal_data_partition": lv.SYMBOL.TRASH,
+        "format_sdcard_fat32": lv.SYMBOL.SD_CARD,
+    }
+
     def getIntent(self):
         theme_colors = [
             ("Amethyst", "9966cc"),
