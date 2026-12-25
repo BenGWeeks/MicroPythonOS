@@ -2,7 +2,7 @@ import unittest
 
 import lvgl as lv
 from mpos import AppManager, AppearanceManager, DisplayMetrics, wait_for_render
-from mpos.ui import topmenu
+from mpos.ui import screen_stack, topmenu
 
 
 class TestSystemLayout(unittest.TestCase):
@@ -35,6 +35,61 @@ class TestSystemLayout(unittest.TestCase):
                 self.assertTrue(button.get_x() + button.get_width() <= button.get_parent().get_content_width())
         finally:
             topmenu.close_drawer(animate=False)
+
+    def test_font_picker(self):
+        AppManager.start_app("com.micropythonos.settings")
+        wait_for_render(20)
+        main = settings = screen_stack[-1][0]
+        try:
+            # The Appearance submenu, when installed, owns the font picker.
+            for row in main.settings:
+                if row["key"] == "appearance":
+                    main.startSettingActivity(row)
+                    wait_for_render(20)
+                    settings = screen_stack[-1][0]
+                    self.assertTrue(settings is not main)
+                    break
+            pref = next(s for s in settings.settings if s["key"] == "system_font_size")
+            settings.startSettingActivity(pref)
+            wait_for_render(20)
+            picker = screen_stack[-1][0]
+            try:
+                options = picker.radio_container
+                self.assertEqual(options.get_child_count(), 3)
+                for i in range(3):
+                    self.assertEqual(options.get_child(i).get_width(), options.get_content_width())
+            finally:
+                picker.cancel_input()
+        finally:
+            wait_for_render(20)
+            if settings is not main:
+                settings.finish()
+                wait_for_render(20)
+            main.finish()
+
+    def test_icon_scaling(self):
+        saved = DisplayMetrics.width(), DisplayMetrics.height()
+        try:
+            # Exercise the same drawer after returning to a compact display.
+            for width, height, size, scale in ((1024, 600, 80, 320), (800, 480, 64, 256), (320, 240, 64, 256)):
+                DisplayMetrics.set_resolution(width, height)
+                topmenu.refresh_layout()
+                AppManager.restart_launcher()
+                wait_for_render(20)
+                tile = lv.screen_active().get_child(0)
+                icon = lv.image.__cast__(tile.get_child(0))
+                self.assertEqual(icon.get_width(), size)
+                self.assertEqual(icon.get_scale(), scale)
+                self.assertTrue(tile.get_child(1).get_y() > icon.get_y() + size)
+                for button in topmenu._drawer_focusables[-5:]:
+                    symbol = button.get_child(0)
+                    self.assertEqual(symbol.get_style_transform_scale_x(lv.PART.MAIN), scale)
+                    self.assertEqual(symbol.get_style_transform_scale_y(lv.PART.MAIN), scale)
+        finally:
+            DisplayMetrics.set_resolution(*saved)
+            topmenu.refresh_layout()
+            AppManager.restart_launcher()
+            wait_for_render(20)
 
     def test_font_size(self):
         saved = DisplayMetrics.width(), DisplayMetrics.height()
