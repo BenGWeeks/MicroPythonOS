@@ -6,6 +6,7 @@ from .shared_preferences import SharedPreferences
 LANGUAGES = (
     ("English", "en"),
     ("Français", "fr"),
+    ("Español", "es"),
 )
 
 SETTINGS = "com.micropythonos.settings"
