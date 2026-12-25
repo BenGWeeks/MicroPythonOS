@@ -12,11 +12,12 @@ class TestLanguageSettings(unittest.TestCase):
         AppManager.start_app("com.micropythonos.settings")
         self.assertTrue(wait_for_text("Wi-Fi", timeout=10))
         settings = screen_stack[-1][0]
-        for label, code in list(i18n.LANGUAGES[1:]) + [i18n.LANGUAGES[0]]:
+        languages = i18n.available_languages()
+        for label, code in list(languages[1:]) + [languages[0]]:
             self.assertTrue(click_label(i18n.tr("Language")))
             self.assertTrue(wait_for_text(label, timeout=10))
             picker = screen_stack[-1][0]
-            index = i18n.LANGUAGES.index((label, code))
+            index = languages.index((label, code))
             option = picker.radio_container.get_child(index)
             self.assertEqual(option.get_text(), label)
             option.scroll_to_view_recursive(False)

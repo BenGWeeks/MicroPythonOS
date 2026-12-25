@@ -1,4 +1,5 @@
 from ..i18n import tr
+from .font_manager import FontManager
 import lvgl as lv
 import sys
 import logging
@@ -27,6 +28,7 @@ def show_app_error_dialog(app_fullname, exception, is_lifecycle=False):
     logger.warning(detail)
 
     mbox = lv.msgbox(lv.layer_top())
+    mbox.set_style_text_font(FontManager.getFont(), lv.PART.MAIN)
     mbox.add_title(title)
     mbox.add_text(message)
 

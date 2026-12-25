@@ -148,6 +148,8 @@ class InputActivity(Activity):
             self.radio_container.set_height(lv.SIZE_CONTENT)
             self.radio_container.set_flex_flow(lv.FLEX_FLOW.COLUMN)
             self.radio_container.add_event_cb(self.radio_event_handler, lv.EVENT.VALUE_CHANGED, None)
+            if self.setting.get("key") == "language" and DisplayMetrics.height() <= 240:
+                self.radio_container.set_style_pad_row(4, lv.PART.MAIN)
             # `allow_deselect` is an opt-in for inputs where "nothing
             # selected" is a legitimate value.
             self._radio_allow_deselect = bool(self.setting.get("allow_deselect", False))

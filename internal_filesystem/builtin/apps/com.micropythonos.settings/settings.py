@@ -2,7 +2,7 @@
 import logging
 
 from mpos import Activity, AppearanceManager, AppManager, AudioManager, InputManager, Intent, NumberFormat, SettingsActivity, TimeZone, USBManager
-from mpos.i18n import LANGUAGES, app_name
+from mpos.i18n import app_name, available_languages
 from mpos.notification_manager import DEFAULT_NOTIFICATION_SOUND, NOTIFICATION_SOUND_OPTIONS, NotificationManager
 
 logger = logging.getLogger(__name__)
@@ -79,7 +79,7 @@ class Settings(SettingsActivity):
                 "title": "Language",
                 "key": "language",
                 "ui": "radiobuttons",
-                "ui_options": LANGUAGES,
+                "ui_options": available_languages(),
                 "default_value": "en",
             },
             {

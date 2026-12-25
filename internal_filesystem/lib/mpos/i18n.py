@@ -8,11 +8,19 @@ LANGUAGES = (
     ("Français", "fr"),
     ("Español", "es"),
     ("Magyar", "hu"),
+    ("简体中文", "zh-Hans"),
 )
 
 SETTINGS = "com.micropythonos.settings"
 _language = None
 _messages = {}
+
+
+def available_languages():
+    from .ui.font_manager import FontManager
+    if FontManager.supports_chinese():
+        return LANGUAGES
+    return tuple(item for item in LANGUAGES if item[1] != "zh-Hans")
 
 
 def get_language():
@@ -23,7 +31,7 @@ def get_language():
 
 def use_language(code):
     global _language, _messages
-    if not any(code == item[1] for item in LANGUAGES):
+    if not any(code == item[1] for item in available_languages()):
         code = "en"
     if code == _language:
         return False
