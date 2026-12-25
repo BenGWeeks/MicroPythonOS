@@ -15,10 +15,21 @@ class TestLanguages(unittest.TestCase):
         self.assertEqual(i18n.get_language(), "en")
         self.assertEqual(i18n.tr("Settings"), "Settings")
 
+    def test_missing_chinese_font(self):
+        from mpos import FontManager
+        data = FontManager._chinese_data
+        try:
+            FontManager._chinese_data = b""
+            self.assertFalse(any(code == "zh-Hans" for _, code in i18n.available_languages()))
+            i18n.use_language("zh-Hans")
+            self.assertEqual(i18n.get_language(), "en")
+        finally:
+            FontManager._chinese_data = data
+
     def test_catalogs(self):
         self.assertEqual(i18n.LANGUAGES[0], ("English", "en"))
         keys = None
-        for label, code in i18n.LANGUAGES:
+        for label, code in i18n.available_languages():
             self.assertTrue(label)
             i18n.use_language(code)
             self.assertEqual(i18n.get_language(), code)

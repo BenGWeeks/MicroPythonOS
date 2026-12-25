@@ -429,6 +429,7 @@ def create_drawer():
     if drawer is not None:
         return
     drawer = lv.obj(lv.layer_top())
+    drawer.set_style_text_font(FontManager.getFont(), lv.PART.MAIN)
     # Fill from below the notification bar down to the bottom edge of the
     # screen so no strip of the underlying app stays visible (and tappable)
     # beneath the open drawer.
