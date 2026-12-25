@@ -142,6 +142,17 @@ class TestDrawerOpenClose(unittest.TestCase):
         self.assertTrue(topmenu.drawer_open, "drawer_open flag not set")
         self.assertFalse(drawer.has_flag(lv.obj.FLAG.HIDDEN), "Drawer widget is HIDDEN")
 
+    def test_drawer_settles_within_350_ms_in_both_directions(self):
+        topmenu.open_drawer()
+        lv.tick_inc(350)
+        lv.task_handler()
+        topmenu.drawer.update_layout()
+        self.assertEqual(topmenu.drawer.get_y(), AppearanceManager.NOTIFICATION_BAR_HEIGHT)
+        topmenu.close_drawer()
+        lv.tick_inc(350)
+        lv.task_handler()
+        self.assertTrue(topmenu.drawer.has_flag(lv.obj.FLAG.HIDDEN))
+
     def test_close_drawer_clears_flag_and_hides_widget(self):
         topmenu.open_drawer()
         _wait_drawer_open(timeout=8)
