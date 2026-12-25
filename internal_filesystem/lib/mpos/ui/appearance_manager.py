@@ -1,6 +1,8 @@
 import logging
 import lvgl as lv
 
+from .font_manager import FontManager
+
 logger = logging.getLogger(__name__)
 
 class AppearanceManager:
@@ -78,7 +80,7 @@ class AppearanceManager:
             primary_color,
             lv.color_hex(0xFBDC05),  # Accent color (yellow)
             theme_dark_bool,
-            lv.font_montserrat_12
+            FontManager.getFont(size=12)
         )
         # Reset keyboard button fix style so it's recreated with new theme colors
         cls._keyboard_button_fix_style = None

@@ -25,6 +25,7 @@ class FontManager:
     _emoji_codepoints = None
     _emoji_codepoints_sorted = None
     _builtin_font_records = None
+    _latin_data = None
     _composed_font_cache = {}
     _ttf_font_cache = {}
     _imgfont_scaled_src_cache = {}
@@ -197,11 +198,33 @@ lips,🫦
                 if key < best_key:
                     best_key = key
                     best = candidate
-            return best["font"]
+            if best["family"] == "Montserrat" and "localized" not in best:
+                best["localized"] = cls._localized_font(best["font"], best["size"])
+            return best.get("localized", best["font"])
         fallback_records = cls._get_builtin_font_records()
         if fallback_records:
             return fallback_records[0]["font"]
         return lv.font_montserrat_12
+
+    @classmethod
+    def _localized_font(cls, base, size):
+        # Montserrat is read-only. Copy its descriptor so existing glyphs
+        # and symbols still take the fast path, with TinyTTF for gaps only.
+        # Keep one copy of the font data across all sizes and app lifetimes.
+        if cls._latin_data is None:
+            try:
+                cls._latin_data = cls._read_ttf("builtin/res/fonts/latin.ttf")
+            except OSError:
+                cls._latin_data = b""
+        if not cls._latin_data:
+            return base
+
+        latin = lv.tiny_ttf_create_data(cls._latin_data, len(cls._latin_data), size)
+        if latin is None:
+            return base
+        font = lv.font_t(base)
+        font.fallback = latin
+        return font
 
     @classmethod
     def listFonts(cls, emojis=False):

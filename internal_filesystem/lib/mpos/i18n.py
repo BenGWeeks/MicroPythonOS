@@ -7,6 +7,7 @@ LANGUAGES = (
     ("English", "en"),
     ("Français", "fr"),
     ("Español", "es"),
+    ("Magyar", "hu"),
 )
 
 SETTINGS = "com.micropythonos.settings"
