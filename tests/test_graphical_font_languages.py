@@ -1,5 +1,6 @@
 """Check actual glyph resolution including LVGL fallback chains."""
 
+import sys
 import unittest
 import lvgl as lv
 from mpos import FontManager
@@ -22,6 +23,21 @@ class TestLanguageFonts(unittest.TestCase):
             self.assert_glyphs(font, text + lv.SYMBOL.LEFT)
             self.assertEqual(font.line_height, getattr(lv, "font_montserrat_%d" % size).line_height)
         self.assert_glyphs(FontManager.getFont(emoji=True), text)
+
+    def test_chinese(self):
+        from mpos.ui import topmenu
+        text = "简体中文，钱包设置。"
+        if sys.platform in ("linux", "darwin"):
+            with open("../scripts/fonts/zh-Hans.txt") as source:
+                self.assertTrue(FontManager.supports_chinese())
+                self.assert_glyphs(FontManager.getFont(), source.read().strip())
+        elif not FontManager.supports_chinese():
+            # A device flashed without preloading /data has no Chinese font.
+            return
+        for size in (12, 16, 20, 24):
+            self.assert_glyphs(FontManager.getFont(size=size), text)
+        self.assert_glyphs(FontManager.getFont(emoji=True), text)
+        self.assert_glyphs(topmenu.drawer_notifications_title.get_style_text_font(lv.PART.MAIN), "暂无通知")
 
     def test_theme(self):
         previous = lv.screen_active()
